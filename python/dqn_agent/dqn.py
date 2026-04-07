@@ -1,6 +1,7 @@
 """
 DQN agent with experience replay for rover speed control.
 """
+import os
 import random
 import numpy as np
 from collections import deque
@@ -90,8 +91,25 @@ class DQNAgent:
         loss = nn.functional.mse_loss(q_vals, target)
         self.optimizer.zero_grad()
         loss.backward()
+        nn.utils.clip_grad_norm_(self.q_net.parameters(), max_norm=10.0)
         self.optimizer.step()
         return loss.item()
 
     def sync_target(self):
         self.target_net.load_state_dict(self.q_net.state_dict())
+
+    def save(self, path="checkpoints/dqn.pt"):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        torch.save({
+            "q_net": self.q_net.state_dict(),
+            "target_net": self.target_net.state_dict(),
+            "optimizer": self.optimizer.state_dict(),
+            "steps_done": self.steps_done,
+        }, path)
+
+    def load(self, path="checkpoints/dqn.pt"):
+        ckpt = torch.load(path, map_location=self.device, weights_only=True)
+        self.q_net.load_state_dict(ckpt["q_net"])
+        self.target_net.load_state_dict(ckpt["target_net"])
+        self.optimizer.load_state_dict(ckpt["optimizer"])
+        self.steps_done = ckpt["steps_done"]

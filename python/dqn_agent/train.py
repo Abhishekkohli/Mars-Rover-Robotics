@@ -56,6 +56,9 @@ def train(episodes=500, target_sync_every=10):
     plt.show()
     print("Training plot saved to dqn_training.png")
 
+    agent.save()
+    print("Model checkpoint saved to checkpoints/dqn.pt")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

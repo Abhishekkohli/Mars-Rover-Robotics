@@ -1,0 +1,24 @@
+# Build artifacts
+src/planner/build/
+src/planner/planner
+*.o
+*.out
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+.venv/
+
+# Data & outputs
+data/
+trajectory.csv
+*.png
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store

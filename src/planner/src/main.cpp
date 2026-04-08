@@ -1,5 +1,6 @@
 #include "grid_map.h"
 #include "astar.h"
+#include "path_smoother.h"
 #include "dwa.h"
 #include <iostream>
 #include <cmath>
@@ -50,7 +51,13 @@ int main() {
         std::cerr << "A* found no path!\n";
         return 1;
     }
-    std::cout << "A* path: " << globalPath.size() << " waypoints\n";
+    std::cout << "A* raw path: " << globalPath.size() << " waypoints\n";
+    // Smooth against the inflated map to preserve safe clearance
+    globalPath = smoothPath(globalPath, planMap);
+    std::cout << "Smoothed path: " << globalPath.size() << " waypoints\n";
+
+    // With fewer waypoints after smoothing, reduce lookahead accordingly
+    const size_t LOOKAHEAD = std::max<size_t>(2, globalPath.size() / 10);
 
     RobotState robot;
     robot.x     = map.toWorldX(start.x);
@@ -81,7 +88,7 @@ int main() {
     const double WP_TOL = 4.0 * res;
 
     for (int step = 0; step < 15000 && wpIdx < globalPath.size(); ++step) {
-        size_t target = std::min(wpIdx + 15, globalPath.size() - 1);
+        size_t target = std::min(wpIdx + LOOKAHEAD, globalPath.size() - 1);
         double gx = map.toWorldX(globalPath[target].x);
         double gy = map.toWorldY(globalPath[target].y);
 

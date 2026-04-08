@@ -9,6 +9,7 @@ include_directories(include)
 add_executable(planner
     src/grid_map.cpp
     src/astar.cpp
+    src/path_smoother.cpp
     src/dwa.cpp
     src/main.cpp
 )

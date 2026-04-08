@@ -6,6 +6,8 @@
 #include <cmath>
 #include <fstream>
 #include <algorithm>
+#include <string>
+#include <cstdlib>
 
 void addRawObstacles(GridMap& map) {
     for (int y = 20; y < 60; ++y) map.setObstacle(40, y);
@@ -34,9 +36,40 @@ double wrapAngle(double a) {
     return a;
 }
 
-int main() {
-    const int W = 100, H = 100;
-    const double res = 0.1;
+void printUsage(const char* prog) {
+    std::cerr << "Usage: " << prog
+              << " [--start x,y] [--goal x,y] [--grid WxH] [--res R] [-o FILE]\n"
+              << "  --start  Start cell (default 5,5)\n"
+              << "  --goal   Goal cell  (default 90,90)\n"
+              << "  --grid   Grid size  (default 100x100)\n"
+              << "  --res    Cell resolution in metres (default 0.1)\n"
+              << "  -o       Output CSV path (default trajectory.csv)\n";
+}
+
+// Parse "a,b" into two ints
+bool parsePair(const std::string& s, int& a, int& b) {
+    auto pos = s.find(',');
+    if (pos == std::string::npos) return false;
+    a = std::atoi(s.substr(0, pos).c_str());
+    b = std::atoi(s.substr(pos + 1).c_str());
+    return true;
+}
+
+int main(int argc, char* argv[]) {
+    int W = 100, H = 100;
+    double res = 0.1;
+    int sx = 5, sy = 5, gx = 90, gy = 90;
+    std::string outFile = "trajectory.csv";
+
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if ((arg == "--start") && i + 1 < argc) parsePair(argv[++i], sx, sy);
+        else if ((arg == "--goal") && i + 1 < argc) parsePair(argv[++i], gx, gy);
+        else if ((arg == "--grid") && i + 1 < argc) parsePair(argv[++i], W, H);
+        else if ((arg == "--res") && i + 1 < argc)  res = std::atof(argv[++i]);
+        else if ((arg == "-o") && i + 1 < argc)     outFile = argv[++i];
+        else { printUsage(argv[0]); return 1; }
+    }
 
     GridMap planMap(W, H, res);
     addRawObstacles(planMap);
@@ -45,7 +78,7 @@ int main() {
     GridMap map(W, H, res);
     addRawObstacles(map);
 
-    Cell start{5, 5}, goal{90, 90};
+    Cell start{sx, sy}, goal{gx, gy};
     auto globalPath = astarSearch(planMap, start, goal);
     if (globalPath.empty()) {
         std::cerr << "A* found no path!\n";
@@ -81,7 +114,7 @@ int main() {
     cfg.speed_weight  = 0.2;
     cfg.obstacle_weight = 0.1;
 
-    std::ofstream log("trajectory.csv");
+    std::ofstream log(outFile);
     log << "x,y,theta,v,omega\n";
 
     size_t wpIdx = 1;
